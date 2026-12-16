@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{roomId} {
+      // Never allow listing rooms; require knowing exact roomId (min 10 chars nanoid)
+      allow get: if request.auth != null && roomId.size() >= 10;
+      allow list: if false;
+
+      // Room creation with size and schema validation
+      allow create: if request.auth != null
+                    && roomId.size() >= 10
+                    && request.resource.data.meta.teamName is string
+                    && request.resource.data.meta.teamName.size() >= 1
+                    && request.resource.data.meta.teamName.size() <= 50
+                    && request.resource.data.meta.decayFactor is number
+                    && request.resource.data.meta.decayFactor > 0
+                    && request.resource.data.meta.decayFactor < 1
+                    && request.resource.data.participants.size() <= 50;
+
+      // Room update: max 50 participants, teamName <= 50 chars, and 5-second cooldown ONLY when starting a new spin
+      allow update: if request.auth != null
+                    && request.resource.data.meta.teamName is string
+                    && request.resource.data.meta.teamName.size() >= 1
+                    && request.resource.data.meta.teamName.size() <= 50
+                    && request.resource.data.participants.size() <= 50
+                    && (
+                      request.resource.data.currentSpin == null ||
+                      (resource.data.currentSpin != null &&
+                        request.resource.data.currentSpin.spinId == resource.data.currentSpin.spinId) ||
+                      resource.data.currentSpin == null ||
+                      request.time > resource.data.currentSpin.startedAt + duration.value(5, 's')
+                    );
+
+      // Never allow deleting rooms from the client
+      allow delete: if false;
+
+      match /history/{spinId} {
+        allow read, create, update: if request.auth != null;
+        allow delete: if false;
+      }
+    }
+  }
+}
