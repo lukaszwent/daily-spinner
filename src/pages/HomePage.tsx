@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowRight, Clock, Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
@@ -136,10 +136,15 @@ export function HomePage({ repository }: HomePageProps) {
               data-testid="create-room-btn"
               className="btn-spin-primary mt-5 inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm font-bold"
             >
+              {creating && (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              )}
               <span>
                 {creating ? t('creatingRoomBtn') : t('createRoomBtn')}
               </span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              {!creating && (
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
           </section>
 

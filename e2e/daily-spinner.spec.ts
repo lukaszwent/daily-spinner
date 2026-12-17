@@ -17,12 +17,32 @@ test('creates room, switches modes, spins with reduced motion, and undoes result
   );
   await expect(page).toHaveURL(/#\/room\/[A-Za-z0-9_-]{10,}/);
 
-  // Switch between all 3 modes
+  // Verify clickable buttons render with cursor: pointer in real browser CSS
+  await expect(page.getByTestId('spin-button')).toHaveCSS('cursor', 'pointer');
+  await expect(page.getByTestId('mode-switcher-trigger')).toHaveCSS(
+    'cursor',
+    'pointer',
+  );
+
+  // Verify Fullscreen Arena modal open/close (and no +/- zoom controls)
+  await expect(page.getByTestId('arena-zoom-in')).toHaveCount(0);
+  await page.getByTestId('arena-fullscreen-toggle').click();
+  await expect(page.getByTestId('arena-fullscreen-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('arena-fullscreen-modal')).toBeHidden();
+
+  // Switch between all 3 modes with universal non-CS names
   await page.getByTestId('mode-switcher-trigger').click();
+  await expect(page.getByTestId('mode-option-cs2')).toContainText(
+    'Taśma Losująca',
+  );
   await page.getByTestId('mode-option-cs2').click();
   await expect(page.getByTestId('cs2-visualization')).toBeVisible();
 
   await page.getByTestId('mode-switcher-trigger').click();
+  await expect(page.getByTestId('mode-option-marbles')).toContainText(
+    'Wyścig Kulek',
+  );
   await page.getByTestId('mode-option-marbles').click();
   await expect(page.getByTestId('marbles-visualization')).toBeVisible();
 

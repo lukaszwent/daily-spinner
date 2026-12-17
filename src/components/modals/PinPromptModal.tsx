@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { KeyRound, X } from 'lucide-react';
+import { KeyRound, Loader2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useI18n } from '../../i18n/I18nContext';
 
@@ -78,9 +78,12 @@ function PinPromptForm({
           type="submit"
           disabled={verifying || pin.trim().length !== 4}
           data-testid="pin-prompt-submit"
-          className="btn-spin-primary px-4 py-2 text-sm font-semibold"
+          className="btn-spin-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
         >
-          {t('unlockBtn')}
+          {verifying && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>{verifying ? t('unlockingBtn') : t('unlockBtn')}</span>
         </button>
       </div>
     </form>

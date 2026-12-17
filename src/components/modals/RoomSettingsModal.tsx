@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Lock, Settings, X } from 'lucide-react';
+import { Loader2, Lock, Settings, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { hashPin, isValidPinFormat } from '../../domain/crypto';
 import { useI18n } from '../../i18n/I18nContext';
@@ -169,9 +169,12 @@ function RoomSettingsForm({
           type="submit"
           disabled={saving}
           data-testid="settings-save-btn"
-          className="btn-spin-primary px-4 py-2 text-sm font-semibold"
+          className="btn-spin-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
         >
-          {t('saveSettings')}
+          {saving && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>{saving ? t('savingSettings') : t('saveSettings')}</span>
         </button>
       </div>
     </form>
