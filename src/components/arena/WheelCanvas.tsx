@@ -13,6 +13,7 @@ interface WheelCanvasProps {
   decayFactor: number;
   activeSpin: SpinState | null;
   onSpinComplete: (spin: SpinState) => void;
+  fullscreen?: boolean;
 }
 
 const SPIN_DURATION_MS = 5200;
@@ -43,6 +44,7 @@ export function WheelCanvas({
   decayFactor,
   activeSpin,
   onSpinComplete,
+  fullscreen = false,
 }: WheelCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rotationRef = useRef<number>(0);
@@ -67,7 +69,7 @@ export function WheelCanvas({
       return;
     }
 
-    const size = 440;
+    const size = fullscreen ? 620 : 440;
     const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
       canvas.width = size * dpr;
@@ -79,29 +81,29 @@ export function WheelCanvas({
     ctx.clearRect(0, 0, size, size);
 
     const cx = size / 2;
-    const cy = size / 2 + 8;
-    const radius = 186;
+    const cy = size / 2 + (fullscreen ? 10 : 8);
+    const radius = fullscreen ? 264 : 186;
 
     const outerGlow = ctx.createRadialGradient(
       cx,
       cy,
-      radius - 10,
+      radius - 12,
       cx,
       cy,
-      radius + 26,
+      radius + 30,
     );
-    outerGlow.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+    outerGlow.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
     outerGlow.addColorStop(1, 'rgba(8, 20, 36, 0)');
     ctx.fillStyle = outerGlow;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius + 26, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius + 30, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.arc(cx, cy, radius + 8, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius + (fullscreen ? 10 : 8), 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(11, 42, 74, 0.9)';
     ctx.fill();
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = fullscreen ? 3 : 2.5;
     ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
     ctx.stroke();
 
@@ -128,7 +130,7 @@ export function WheelCanvas({
         const sliceGrad = ctx.createRadialGradient(
           cx,
           cy,
-          24,
+          fullscreen ? 34 : 24,
           cx,
           cy,
           radius,
@@ -143,43 +145,51 @@ export function WheelCanvas({
         ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
         ctx.stroke();
 
-        if (slice.angleSpan >= 0.14) {
+        const minLabelAngle = fullscreen ? 0.085 : 0.14;
+        if (slice.angleSpan >= minLabelAngle) {
           const mid = (start + end) / 2;
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(mid);
           ctx.textAlign = 'right';
           ctx.textBaseline = 'middle';
-          const fontSize = slice.angleSpan < 0.28 ? 11 : 13;
+          const baseFont = fullscreen ? 16 : 13;
+          const fontSize =
+            slice.angleSpan < 0.16
+              ? baseFont - 4
+              : slice.angleSpan < 0.28
+                ? baseFont - 2
+                : baseFont;
           ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+          const maxChars = fullscreen ? 18 : 14;
           const label =
-            slice.participant.name.length > 14
-              ? `${slice.participant.name.slice(0, 13)}…`
+            slice.participant.name.length > maxChars
+              ? `${slice.participant.name.slice(0, maxChars - 1)}…`
               : slice.participant.name;
 
-          ctx.lineWidth = 3.5;
+          ctx.lineWidth = fullscreen ? 4.2 : 3.5;
           ctx.strokeStyle = 'rgba(8, 20, 36, 0.82)';
-          ctx.strokeText(label, radius - 18, 0);
+          ctx.strokeText(label, radius - (fullscreen ? 24 : 18), 0);
           ctx.fillStyle = '#F8FAFC';
-          ctx.fillText(label, radius - 18, 0);
+          ctx.fillText(label, radius - (fullscreen ? 24 : 18), 0);
           ctx.restore();
         }
       }
 
-      const pegCount = Math.min(24, Math.max(8, slices.length * 2));
+      const pegCount = Math.min(28, Math.max(8, slices.length * 2));
       for (let i = 0; i < pegCount; i += 1) {
         const angle = rot + (i / pegCount) * Math.PI * 2;
-        const px = cx + Math.cos(angle) * (radius + 2);
-        const py = cy + Math.sin(angle) * (radius + 2);
+        const px = cx + Math.cos(angle) * (radius + 2.5);
+        const py = cy + Math.sin(angle) * (radius + 2.5);
         ctx.beginPath();
-        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.arc(px, py, fullscreen ? 3.8 : 3, 0, Math.PI * 2);
         ctx.fillStyle = '#F8FAFC';
         ctx.fill();
       }
     }
 
     ctx.beginPath();
-    ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+    ctx.arc(cx, cy, fullscreen ? 36 : 28, 0, Math.PI * 2);
     ctx.fillStyle = '#081424';
     ctx.fill();
     ctx.lineWidth = 3;
@@ -187,13 +197,15 @@ export function WheelCanvas({
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+    ctx.arc(cx, cy, fullscreen ? 13 : 10, 0, Math.PI * 2);
     ctx.fillStyle = '#38BDF8';
     ctx.fill();
 
     ctx.save();
-    ctx.translate(cx, cy - radius - 12);
+    ctx.translate(cx, cy - radius - (fullscreen ? 14 : 12));
     ctx.rotate(pointerKickRef.current);
+    const pScale = fullscreen ? 1.25 : 1;
+    ctx.scale(pScale, pScale);
     ctx.beginPath();
     ctx.moveTo(-13, -10);
     ctx.lineTo(13, -10);
@@ -209,7 +221,7 @@ export function WheelCanvas({
     ctx.restore();
 
     ctx.restore();
-  }, [renderTick, slices]);
+  }, [fullscreen, renderTick, slices]);
 
   useEffect(() => {
     if (!activeSpin || activeSpin.mode !== 'wheel' || slices.length === 0) {
@@ -248,8 +260,8 @@ export function WheelCanvas({
 
     const frame = (now: number) => {
       const elapsed = now - startTime;
-      const t = Math.min(1, Math.max(0, elapsed / SPIN_DURATION_MS));
-      const eased = 1 - Math.pow(1 - t, 4.4);
+      const tNorm = Math.min(1, Math.max(0, elapsed / SPIN_DURATION_MS));
+      const eased = 1 - Math.pow(1 - tNorm, 4.4);
       const currentRot =
         startRotation + (targetRotation - startRotation) * eased;
 
@@ -260,15 +272,15 @@ export function WheelCanvas({
           ?.participant.id ?? null;
       if (currentSliceId && currentSliceId !== lastSliceId) {
         lastSliceId = currentSliceId;
-        pointerKickRef.current = -0.26 * (1 - t * 0.65);
-        soundEngine.playTick(560 + (1 - t) * 180);
+        pointerKickRef.current = -0.26 * (1 - tNorm * 0.65);
+        soundEngine.playTick(560 + (1 - tNorm) * 180);
       } else {
         pointerKickRef.current *= 0.84;
       }
 
       setRenderTick((v) => v + 1);
 
-      if (t < 1) {
+      if (tNorm < 1) {
         rafId = window.requestAnimationFrame(frame);
       } else {
         pointerKickRef.current = 0;
@@ -288,7 +300,9 @@ export function WheelCanvas({
     >
       <canvas
         ref={canvasRef}
-        className="aspect-square w-full max-w-[380px] select-none"
+        className={`aspect-square w-full select-none transition-[max-width] duration-200 ${
+          fullscreen ? 'max-w-[min(70vh,620px)]' : 'max-w-[390px]'
+        }`}
       />
     </div>
   );

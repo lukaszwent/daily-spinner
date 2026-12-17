@@ -104,7 +104,7 @@ describe('Daily Spinner UI integration', () => {
     });
   });
 
-  it('switches between Wheel, CS2 Case, and Marble Race modes via dropdown menu', async () => {
+  it('switches between universal mode names (Wheel, Lucky Reel, Marble Race) without CS jargon and shows loser-leads rule', async () => {
     const user = userEvent.setup();
     const repo = new LocalRoomRepository();
     const { roomId } = await repo.createRoom({
@@ -116,14 +116,75 @@ describe('Daily Spinner UI integration', () => {
     expect(await screen.findByTestId('wheel-visualization')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('mode-switcher-trigger'));
-    await user.click(await screen.findByTestId('mode-option-cs2'));
-    expect(await screen.findByTestId('cs2-visualization')).toBeInTheDocument();
+    const cs2Option = await screen.findByTestId('mode-option-cs2');
+    expect(cs2Option).toHaveTextContent('Taśma Losująca');
+    expect(cs2Option).not.toHaveTextContent('CS 2');
+    await user.click(cs2Option);
+
+    const cs2Viz = await screen.findByTestId('cs2-visualization');
+    expect(cs2Viz).toBeInTheDocument();
+    // 50% probability tiles use universal Polish rarity label instead of 'Mil-Spec'
+    expect(cs2Viz).toHaveTextContent('Powszechny');
+    expect(cs2Viz).not.toHaveTextContent('Mil-Spec');
 
     await user.click(screen.getByTestId('mode-switcher-trigger'));
-    await user.click(await screen.findByTestId('mode-option-marbles'));
+    const marblesOption = await screen.findByTestId('mode-option-marbles');
+    expect(marblesOption).toHaveTextContent('Wyścig Kulek');
+    await user.click(marblesOption);
+
+    const marblesViz = await screen.findByTestId('marbles-visualization');
+    expect(marblesViz).toBeInTheDocument();
+    expect(marblesViz).toHaveTextContent(
+      'Ostatnia kulka na torze prowadzi Daily!',
+    );
+  });
+
+  it('opens and closes the Fullscreen Arena modal instead of +/- zoom controls', async () => {
+    const user = userEvent.setup();
+    const repo = new LocalRoomRepository();
+    const { roomId } = await repo.createRoom({
+      teamName: 'Fullscreen Team',
+      initialParticipants: ['Ania', 'Bartek', 'Celina'],
+    });
+
+    renderTestApp(repo, [`/room/${roomId}`]);
+    await screen.findByTestId('wheel-visualization');
+
+    // Old +/- zoom buttons are removed
+    expect(screen.queryByTestId('arena-zoom-in')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('arena-zoom-out')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('arena-zoom-reset')).not.toBeInTheDocument();
+
+    // Toggle fullscreen arena modal on
+    await user.click(screen.getByTestId('arena-fullscreen-toggle'));
     expect(
-      await screen.findByTestId('marbles-visualization'),
+      screen.getByTestId('arena-fullscreen-modal'),
     ).toBeInTheDocument();
+    expect(screen.getByTestId('wheel-visualization')).toBeInTheDocument();
+    expect(screen.getByTestId('spin-button')).toBeInTheDocument();
+
+    // Pressing Escape closes the fullscreen modal
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByTestId('arena-fullscreen-modal'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders an animated accessible loading state while room session is loading', () => {
+    class PendingRoomRepository extends LocalRoomRepository {
+      override subscribeRoom(): () => void {
+        return () => undefined;
+      }
+      override subscribeHistory(): () => void {
+        return () => undefined;
+      }
+    }
+
+    renderTestApp(new PendingRoomRepository(), ['/room/pendingRoom12']);
+
+    const loader = screen.getByTestId('room-loading-state');
+    expect(loader).toBeInTheDocument();
+    expect(loader).toHaveAttribute('role', 'status');
   });
 
   it('enforces 4-digit moderator PIN for roster edits when room is locked', async () => {
