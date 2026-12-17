@@ -71,6 +71,7 @@ interface DrawFrameOptions {
   canvas: HTMLCanvasElement;
   world: MarbleRaceWorld;
   cameraCenterY: number;
+  highRes: boolean;
   finishLabel: string;
   dangerTag: string;
   winningParticipantId: string | null;
@@ -84,6 +85,7 @@ function drawWorldFrame({
   canvas,
   world,
   cameraCenterY,
+  highRes,
   finishLabel,
   dangerTag,
   winningParticipantId,
@@ -98,15 +100,17 @@ function drawWorldFrame({
   }
 
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  const targetW = VIEWPORT_WIDTH * dpr;
-  const targetH = VIEWPORT_HEIGHT * dpr;
+  // Render at higher internal pixel density in fullscreen without cropping the left/right track walls
+  const renderScale = Math.min(3, dpr * (highRes ? 1.75 : 1.15));
+  const targetW = Math.round(VIEWPORT_WIDTH * renderScale);
+  const targetH = Math.round(VIEWPORT_HEIGHT * renderScale);
   if (canvas.width !== targetW || canvas.height !== targetH) {
     canvas.width = targetW;
     canvas.height = targetH;
   }
 
   ctx.save();
-  ctx.scale(dpr, dpr);
+  ctx.scale(renderScale, renderScale);
   ctx.clearRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
   // Viewport background gradient
@@ -124,7 +128,7 @@ function drawWorldFrame({
     Math.max(minCamY, maxCamY),
   );
 
-  // World-space camera transform
+  // World-space camera transform (full 100% track width always visible)
   ctx.save();
   ctx.translate(VIEWPORT_WIDTH / 2, VIEWPORT_HEIGHT / 2);
   ctx.translate(-MARBLE_WORLD_WIDTH / 2, -clampedCamY);
@@ -467,11 +471,16 @@ export function MarbleRaceCanvas({
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onCompleteRef = useRef(onSpinComplete);
+  const fullscreenRef = useRef(fullscreen);
   const [hud, setHud] = useState<LiveHudSnapshot | null>(null);
 
   useEffect(() => {
     onCompleteRef.current = onSpinComplete;
   }, [onSpinComplete]);
+
+  useEffect(() => {
+    fullscreenRef.current = fullscreen;
+  }, [fullscreen]);
 
   const allocations = useMemo(
     () => allocateMarblesByWeight(participants, decayFactor),
@@ -492,6 +501,7 @@ export function MarbleRaceCanvas({
       canvas,
       world: previewWorld,
       cameraCenterY: VIEWPORT_HEIGHT / 2,
+      highRes: fullscreen,
       finishLabel: t('marblesFinishLine'),
       dangerTag: '',
       winningParticipantId: null,
@@ -653,6 +663,7 @@ export function MarbleRaceCanvas({
         canvas,
         world,
         cameraCenterY,
+        highRes: fullscreenRef.current,
         finishLabel: t('marblesFinishLine'),
         dangerTag: t('marblesDangerTag'),
         winningParticipantId: finishedWinner,
@@ -695,10 +706,12 @@ export function MarbleRaceCanvas({
   return (
     <div
       data-testid="marbles-visualization"
-      className="flex w-full flex-col items-center gap-3"
+      className={`flex w-full flex-col items-center justify-center ${
+        fullscreen ? 'h-full min-h-0 gap-2' : 'gap-3'
+      }`}
     >
       {/* Rule & Live Danger HUD */}
-      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FB7185]/35 bg-[#FB7185]/12 px-3 py-1 font-semibold text-[#FECDD3]">
           <AlertTriangle className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
           <span>{t('marblesRuleHint')}</span>
@@ -730,7 +743,7 @@ export function MarbleRaceCanvas({
       </div>
 
       {allocations.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-[#CBD5E1]">
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 text-xs text-[#CBD5E1]">
           <span className="font-semibold text-[#7DD3FC]">
             {t('marblesCountInfo')} (
             {isLiveRace ? `${hud.totalActive}/${totalMarbles}` : totalMarbles}):
@@ -779,15 +792,23 @@ export function MarbleRaceCanvas({
         </div>
       )}
 
-      <canvas
-        ref={canvasRef}
-        className={`w-auto max-w-full rounded-2xl border border-[#7DD3FC]/35 shadow-2xl select-none transition-[max-height] duration-200 ${
-          fullscreen ? 'max-h-[68vh]' : 'max-h-[480px]'
+      <div
+        className={`flex w-full items-center justify-center ${
+          fullscreen ? 'min-h-0 flex-1' : ''
         }`}
-        style={{
-          aspectRatio: `${VIEWPORT_WIDTH} / ${VIEWPORT_HEIGHT}`,
-        }}
-      />
+      >
+        <canvas
+          ref={canvasRef}
+          className={`rounded-2xl border border-[#7DD3FC]/35 shadow-2xl select-none ${
+            fullscreen
+              ? 'h-full max-h-full w-auto max-w-full'
+              : 'max-h-[480px] w-auto max-w-full'
+          }`}
+          style={{
+            aspectRatio: `${VIEWPORT_WIDTH} / ${VIEWPORT_HEIGHT}`,
+          }}
+        />
+      </div>
     </div>
   );
 }

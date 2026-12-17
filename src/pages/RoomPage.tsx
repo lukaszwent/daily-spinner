@@ -247,13 +247,13 @@ export function RoomPage({ repository }: RoomPageProps) {
           aria-modal={isFullscreen ? true : undefined}
           aria-label={isFullscreen ? room.meta.teamName : undefined}
           data-testid={isFullscreen ? 'arena-fullscreen-modal' : 'arena-panel'}
-          className={`flex flex-col items-center justify-between gap-6 p-5 sm:p-7 ${
+          className={`flex flex-col items-center justify-between ${
             isFullscreen
-              ? 'glass-modal fixed inset-3 z-[35] overflow-y-auto sm:inset-6'
-              : 'glass-panel'
+              ? 'glass-modal fixed inset-2 z-[35] gap-3 overflow-hidden p-3 sm:inset-3 sm:p-4'
+              : 'glass-panel gap-6 p-5 sm:p-7'
           }`}
         >
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <div className="flex w-full shrink-0 flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#7DD3FC]/30 bg-[#081424]/55 px-3 py-1 text-xs font-semibold text-[#7DD3FC]">
               {isSpinning && (
                 <span
@@ -312,7 +312,7 @@ export function RoomPage({ repository }: RoomPageProps) {
             </div>
           </div>
 
-          <div className="flex w-full flex-1 items-center justify-center">
+          <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
             {activeMode === 'wheel' && (
               <WheelCanvas
                 participants={displayParticipants}
@@ -344,7 +344,7 @@ export function RoomPage({ repository }: RoomPageProps) {
             )}
           </div>
 
-          <div className="flex w-full max-w-md flex-col items-center gap-3">
+          <div className="flex w-full max-w-md shrink-0 flex-col items-center gap-2.5">
             {activeParticipants.length === 0 && (
               <p className="text-center text-xs text-[#CBD5E1] sm:text-sm">
                 {t('noActiveParticipants')}
@@ -356,7 +356,9 @@ export function RoomPage({ repository }: RoomPageProps) {
               disabled={!canSpin}
               onClick={() => void handleTriggerSpin()}
               data-testid="spin-button"
-              className="btn-spin-primary inline-flex w-full items-center justify-center gap-2.5 px-8 py-4 text-lg font-extrabold tracking-wide"
+              className={`btn-spin-primary inline-flex w-full items-center justify-center gap-2.5 px-8 text-lg font-extrabold tracking-wide ${
+                isFullscreen ? 'py-3' : 'py-4'
+              }`}
             >
               {isSpinning ? (
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />

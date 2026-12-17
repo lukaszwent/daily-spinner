@@ -69,20 +69,23 @@ export function WheelCanvas({
       return;
     }
 
-    const size = fullscreen ? 620 : 440;
+    const size = fullscreen ? 840 : 480;
     const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
+    const pixelScale = Math.min(3, dpr * (fullscreen ? 1.25 : 1));
+    const targetW = Math.round(size * pixelScale);
+    const targetH = Math.round(size * pixelScale);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
     }
 
     ctx.save();
-    ctx.scale(dpr, dpr);
+    ctx.scale(pixelScale, pixelScale);
     ctx.clearRect(0, 0, size, size);
 
     const cx = size / 2;
-    const cy = size / 2 + (fullscreen ? 10 : 8);
-    const radius = fullscreen ? 264 : 186;
+    const cy = size / 2 + (fullscreen ? 14 : 9);
+    const radius = fullscreen ? 360 : 204;
 
     const outerGlow = ctx.createRadialGradient(
       cx,
@@ -153,25 +156,25 @@ export function WheelCanvas({
           ctx.rotate(mid);
           ctx.textAlign = 'right';
           ctx.textBaseline = 'middle';
-          const baseFont = fullscreen ? 16 : 13;
+          const baseFont = fullscreen ? 20 : 14;
           const fontSize =
             slice.angleSpan < 0.16
-              ? baseFont - 4
+              ? baseFont - 5
               : slice.angleSpan < 0.28
-                ? baseFont - 2
+                ? baseFont - 2.5
                 : baseFont;
-          ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+          ctx.font = `800 ${fontSize}px Inter, system-ui, sans-serif`;
           const maxChars = fullscreen ? 18 : 14;
           const label =
             slice.participant.name.length > maxChars
               ? `${slice.participant.name.slice(0, maxChars - 1)}…`
               : slice.participant.name;
 
-          ctx.lineWidth = fullscreen ? 4.2 : 3.5;
-          ctx.strokeStyle = 'rgba(8, 20, 36, 0.82)';
-          ctx.strokeText(label, radius - (fullscreen ? 24 : 18), 0);
-          ctx.fillStyle = '#F8FAFC';
-          ctx.fillText(label, radius - (fullscreen ? 24 : 18), 0);
+          ctx.lineWidth = fullscreen ? 5.2 : 3.8;
+          ctx.strokeStyle = 'rgba(4, 11, 22, 0.92)';
+          ctx.strokeText(label, radius - (fullscreen ? 28 : 19), 0);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(label, radius - (fullscreen ? 28 : 19), 0);
           ctx.restore();
         }
       }
@@ -296,12 +299,16 @@ export function WheelCanvas({
   return (
     <div
       data-testid="wheel-visualization"
-      className="flex w-full flex-col items-center justify-center"
+      className={`flex w-full flex-col items-center justify-center ${
+        fullscreen ? 'h-full min-h-0' : ''
+      }`}
     >
       <canvas
         ref={canvasRef}
-        className={`aspect-square w-full select-none transition-[max-width] duration-200 ${
-          fullscreen ? 'max-w-[min(70vh,620px)]' : 'max-w-[390px]'
+        className={`aspect-square select-none ${
+          fullscreen
+            ? 'h-full max-h-full w-auto max-w-full'
+            : 'w-full max-w-[390px]'
         }`}
       />
     </div>
